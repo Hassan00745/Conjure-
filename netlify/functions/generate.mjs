@@ -49,6 +49,8 @@ TECHNICAL REQUIREMENTS
 - PKR currency formatting with commas: e.g., "PKR 1,500" or "Rs. 2,500"
 - Form validation with clear, friendly error messages in English
 - Pakistani phone number validation: 03xx-xxxxxxx or +92-3xx-xxxxxxx format
+- viewport meta tag: <meta name="viewport" content="width=device-width, initial-scale=1.0">
+- Use @media queries for responsive breakpoints
 
 ═══════════════════════════════════════
 APP TYPE GUIDELINES
@@ -57,49 +59,50 @@ APP TYPE GUIDELINES
 FOR PRICE/QUOTE CALCULATORS:
 - Input fields for quantities, session lengths, rates, or items
 - Real-time calculation (JavaScript updates totals as user types or selects)
-- Clear output card showing: subtotal, any taxes/discounts, and final total in PKR
+- Clear output card showing: subtotal, any discounts, and final total in PKR
 - Print-friendly layout (use @media print CSS)
-- Example: tutor fee calculator with hours × rate, or delivery price by distance
+- Shareable result summary
 
 FOR BOOKING/INQUIRY FORMS:
 - Required fields: Full Name, Phone Number, Service Type (dropdown), Preferred Date, Message
 - Phone validation for Pakistani numbers
 - After form submission, show a success state WITH a prominent WhatsApp button:
-  Create a wa.me link: https://wa.me/923001234567?text=ENCODED_MESSAGE
-  The message should include all form details pre-filled
-  Note: Replace 923001234567 with a placeholder; add a comment in the HTML saying <!-- Replace with your WhatsApp number -->
-- Success state: show confirmation message + WhatsApp button
-- Business contact info section with placeholder details
+  Create a wa.me link: https://wa.me/923001234567?text=ENCODED_BOOKING_MESSAGE
+  The pre-filled message should include all form field values
+  Add HTML comment: <!-- Replace 923001234567 with your actual WhatsApp number -->
+- Success state: show confirmation message + WhatsApp button to send booking
+- Include business contact info section
 
 FOR LANDING PAGES:
 - Sticky navigation with smooth scroll to sections
 - Hero section: big headline, subheadline, and CTA button (opens WhatsApp or scrolls to contact)
-- Services/offerings grid (2-3 cards)
+- Services/offerings grid (2-3 cards with icons from Bootstrap Icons)
 - About/trust section
-- Testimonials section (2-3 placeholder testimonials)
-- Contact section with WhatsApp button
+- Testimonials section (2-3 placeholder testimonials with Pakistani names)
+- Contact section with WhatsApp button and phone number
 - Footer with business info
-- Professional and conversion-optimized
+- Professional and conversion-optimized layout
 
 ═══════════════════════════════════════
-IMPORTANT: Generate a COMPLETE, production-quality application with real functionality — not a skeleton or mockup. All calculations must work, all forms must validate, all interactive elements must function.`;
+IMPORTANT: Generate a COMPLETE, production-quality application — not a skeleton or mockup. All calculations must work, all forms must validate, all interactive elements must function.`;
 
 function buildFullPrompt(prompt, answers) {
-  if (!answers || Object.keys(answers).length === 0) return prompt;
+  let full = prompt;
 
-  const answersText = Object.entries(answers)
-    .map(([question, answer]) => `Q: ${question}\nA: ${answer}`)
-    .join('\n\n');
+  if (answers && Object.keys(answers).length > 0) {
+    const answersText = Object.entries(answers)
+      .map(([q, a]) => `Q: ${q}\nA: ${a}`)
+      .join('\n\n');
+    full += `\n\nAdditional details from clarification:\n${answersText}`;
+  }
 
-  return `${prompt}\n\nAdditional details from clarification:\n${answersText}`;
+  return full;
 }
 
 function extractHtmlAndMeta(rawText) {
-  // Extract HTML: from <!DOCTYPE html> to </html>
   const htmlMatch = rawText.match(/(<!DOCTYPE html[\s\S]*?<\/html>)/i);
   const html = htmlMatch ? htmlMatch[1].trim() : rawText.trim();
 
-  // Extract conjure-meta block
   const metaMatch = rawText.match(/<conjure-meta>\s*([\s\S]*?)\s*<\/conjure-meta>/);
   let meta = {
     title: 'Your App',
@@ -113,7 +116,7 @@ function extractHtmlAndMeta(rawText) {
     try {
       meta = JSON.parse(metaMatch[1]);
     } catch {
-      // Keep defaults if parsing fails
+      // Keep defaults
     }
   }
 
@@ -151,7 +154,13 @@ export const handler = async (event) => {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 8192,
-      system: SYSTEM_PROMPT,
+      system: [
+        {
+          type: 'text',
+          text: SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
       messages: [{ role: 'user', content: fullPrompt }],
     });
 

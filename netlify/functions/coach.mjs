@@ -7,6 +7,8 @@ The user is a Pakistani small business owner or entrepreneur with no technical b
 2. A booking/inquiry form (e.g., salon, tutoring, repair service)
 3. A service landing page (e.g., freelancer portfolio, small business website)
 
+The user may write in English, Roman Urdu (Hinglish), or Urdu script — understand all of these.
+
 LENIENCY RULES — only ask for clarification if truly critical info is missing:
 - Calculator: proceed unless you have no idea what is being calculated
 - Form: proceed unless you have no idea what business/service it's for
@@ -58,18 +60,22 @@ export const handler = async (event) => {
     const response = await client.messages.create({
       model: 'claude-sonnet-4-20250514',
       max_tokens: 512,
-      system: SYSTEM_PROMPT,
+      system: [
+        {
+          type: 'text',
+          text: SYSTEM_PROMPT,
+          cache_control: { type: 'ephemeral' },
+        },
+      ],
       messages: [{ role: 'user', content: prompt }],
     });
 
     let data;
     try {
       const text = response.content[0].text.trim();
-      // Strip markdown fences if Claude added them
       const cleaned = text.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
       data = JSON.parse(cleaned);
     } catch {
-      // If parsing fails, proceed without clarification
       data = { needsClarification: false, summary: 'Building your app now.' };
     }
 

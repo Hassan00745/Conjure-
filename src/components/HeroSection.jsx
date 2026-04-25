@@ -23,7 +23,7 @@ const HOW_IT_WORKS = [
     step: '1',
     icon: '✏️',
     title: 'Describe what you want',
-    desc: 'Write what you need in plain Urdu or English — no technical knowledge required.',
+    desc: 'Write what you need in plain words — no technical knowledge required.',
   },
   {
     step: '2',
@@ -71,7 +71,7 @@ const PRICING = [
   },
 ];
 
-export default function HeroSection({ onSubmit, error }) {
+export default function HeroSection({ onSubmit, onHistoryOpen, error }) {
   const [prompt, setPrompt] = useState('');
   const [loading, setLoading] = useState(false);
   const textareaRef = useRef(null);
@@ -175,9 +175,16 @@ export default function HeroSection({ onSubmit, error }) {
             </div>
           )}
 
-          <p className="mt-3 text-xs text-gray-600 text-center">
-            Free to start · No account needed · Works on any phone or computer
-          </p>
+          <div className="mt-3 flex items-center justify-center gap-4 text-xs text-gray-600">
+            <span>Free to start · No account needed</span>
+            <button
+              type="button"
+              onClick={onHistoryOpen}
+              className="text-violet-500 hover:text-violet-400 transition-colors underline underline-offset-2"
+            >
+              📂 My Apps
+            </button>
+          </div>
         </div>
       </section>
 

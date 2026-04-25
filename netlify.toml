@@ -17,3 +17,6 @@
 
 [functions."coach"]
   timeout = 15
+
+[functions."edit"]
+  timeout = 25

@@ -4,6 +4,8 @@ import HeroSection from './components/HeroSection';
 import CoachView from './components/CoachView';
 import GeneratingView from './components/GeneratingView';
 import PreviewView from './components/PreviewView';
+import AppHistory from './components/AppHistory';
+import { saveApp } from './utils/history.js';
 
 export default function App() {
   const [step, setStep] = useState('home');
@@ -11,6 +13,7 @@ export default function App() {
   const [coachData, setCoachData] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
 
   async function callGenerate(userPrompt, answers) {
     const res = await fetch('/api/generate', {
@@ -28,28 +31,28 @@ export default function App() {
   const handlePromptSubmit = async (userPrompt) => {
     setPrompt(userPrompt);
     setError(null);
-    setStep('generating'); // Show loading while we call coach
+    setStep('generating');
 
     try {
-      const res = await fetch('/api/coach', {
+      const coachRes = await fetch('/api/coach', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: userPrompt }),
       });
 
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
+      if (!coachRes.ok) {
+        const body = await coachRes.json().catch(() => ({}));
         throw new Error(body.error || 'Failed to analyze prompt');
       }
 
-      const data = await res.json();
+      const coachData = await coachRes.json();
 
-      if (data.needsClarification && data.questions?.length > 0) {
-        setCoachData(data);
+      if (coachData.needsClarification && coachData.questions?.length > 0) {
+        setCoachData(coachData);
         setStep('coaching');
       } else {
-        // Prompt is clear enough — go straight to generation
         const genData = await callGenerate(userPrompt, null);
+        saveApp({ prompt: userPrompt, html: genData.html, meta: genData.meta });
         setResult(genData);
         setStep('preview');
       }
@@ -63,6 +66,7 @@ export default function App() {
     setStep('generating');
     try {
       const genData = await callGenerate(prompt, answers);
+      saveApp({ prompt, html: genData.html, meta: genData.meta });
       setResult(genData);
       setStep('preview');
     } catch (err) {
@@ -79,12 +83,27 @@ export default function App() {
     setError(null);
   };
 
+  const handleRestore = (app) => {
+    setPrompt(app.prompt);
+    setResult({ html: app.html, meta: app.meta });
+    setStep('preview');
+  };
+
   return (
     <div className="min-h-screen bg-[#0a0a0f] text-white">
-      {step !== 'preview' && <Header onGetStarted={handleReset} />}
+      {step !== 'preview' && (
+        <Header
+          onGetStarted={handleReset}
+          onHistoryOpen={() => setHistoryOpen(true)}
+        />
+      )}
 
       {step === 'home' && (
-        <HeroSection onSubmit={handlePromptSubmit} error={error} />
+        <HeroSection
+          onSubmit={handlePromptSubmit}
+          onHistoryOpen={() => setHistoryOpen(true)}
+          error={error}
+        />
       )}
 
       {step === 'coaching' && (
@@ -99,6 +118,13 @@ export default function App() {
 
       {step === 'preview' && (
         <PreviewView result={result} prompt={prompt} onReset={handleReset} />
+      )}
+
+      {historyOpen && (
+        <AppHistory
+          onRestore={handleRestore}
+          onClose={() => setHistoryOpen(false)}
+        />
       )}
     </div>
   );
